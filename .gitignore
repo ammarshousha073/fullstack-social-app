@@ -1,0 +1,10 @@
+node_modules
+dist
+.env*
+!.env.example
+src/config/firebase-adminsdk.json
+*firebase-adminsdk*.json
+*.csv
+assets/general
+video.txt
+uploads
