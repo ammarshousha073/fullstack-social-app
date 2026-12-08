@@ -23,6 +23,20 @@ export class ChatService {
 
     // REST
 
+    async listChats(user: HUser): Promise<IChat[]> {
+        const chats = await this.chatRepository.find({
+            filter: {
+                participants: { $in: [user._id] }
+            },
+            projection: { messages: { $slice: -1 } },
+            options: {
+                populate: [{ path: "participants", select: "firstName lastName email gender image" }],
+                sort: { updatedAt: -1 }
+            }
+        })
+        return chats as unknown as IChat[]
+    }
+
     async getChat(user: HUser, { userId }: GetChatDto['params'], { page, size }: GetChatDto['query']): Promise<IChat> {
         const chat = await this.chatRepository.findChat({
             filter: {

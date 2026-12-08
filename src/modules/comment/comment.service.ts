@@ -8,7 +8,7 @@ import { IFile } from "../../common/types/multer.types";
 import { HUser } from "../../DB/model/user.model";
 import { HComment } from "../../DB/model/comment.model";
 import { HPost } from "../../DB/model/post.model";
-import { CreateCommentDto, ListDto, ReplyOnCommentDto } from "./dto/comment.dto";
+import { CreateCommentDto, ListDto, ListRepliesDto, ReplyOnCommentDto } from "./dto/comment.dto";
 
 
 export class CommentService {
@@ -64,6 +64,33 @@ export class CommentService {
                 postId,
                 commentId: { $exists: false },
                 ...(search ? { content: { $regex: search, $options: "i" } } : {})
+            },
+            options: {
+                populate: [{ path: "createdBy", select: "firstName lastName email image" }],
+                sort: { createdAt: -1 }
+            },
+            page,
+            limit
+        })
+    }
+
+    async listReplies(user: HUser, { postId, commentId }: ListRepliesDto['params'], { limit, page }: ListRepliesDto['query']): Promise<IPaginate<HComment>> {
+
+        const post = await this.postRepository.findOne({
+            filter: {
+                _id: postId,
+                ...this.getPrivacy(user)
+            }
+        })
+        if (!post) {
+            throw new NotfoundException("Fail to find this post")
+        }
+
+        return await this.CommentRepository.paginate({
+            filter: { postId, commentId },
+            options: {
+                populate: [{ path: "createdBy", select: "firstName lastName email image" }],
+                sort: { createdAt: 1 }
             },
             page,
             limit

@@ -1,14 +1,14 @@
 import { NextFunction, Request, Response, Router } from "express";
 import { authentication, authorization, responseFormatter, uploadMiddleware, validation } from "../../middleware";
 import userService from "./user.service";
-import { IFriendRequest, IResponse } from "../../common/interface";
+import { IFriendRequest, IResponse, IUser } from "../../common/interface";
 import { HUser } from "../../DB/model/user.model";
 import { ROLE_ENUM, StorageApproachEnum, TokenTypeEnum } from "../../common/enum";
 import { fileValidation, getIssuer, localFileUpload } from "../../common/utils";
 import { JwtPayloadType } from "../../common/service";
 import { IFile } from "../../common/types/multer.types";
 import * as validators from "./user.validation";
-import { AcceptFriendRequestDto, AccountActionDto } from "./dto/user.dto";
+import { AcceptFriendRequestDto, AccountActionDto, SearchUsersDto } from "./dto/user.dto";
 const router = Router({ caseSensitive: true, strict: true });
 
 router.get("/", authentication(), responseFormatter(
@@ -108,4 +108,32 @@ router.patch("/cancel-friend-request/:friendRequestId",
             return { data: request }
         }
     ))
+
+router.get("/friend-requests", authentication(), responseFormatter(
+    async (req: Request, res: Response, next: NextFunction): Promise<IResponse<IFriendRequest[]>> => {
+        const data = await userService.friendRequests(req.user as HUser)
+        return { data }
+    }
+))
+
+router.get("/friends", authentication(), responseFormatter(
+    async (req: Request, res: Response, next: NextFunction): Promise<IResponse<IUser[]>> => {
+        const data = await userService.friends(req.user as HUser)
+        return { data }
+    }
+))
+
+router.get("/search", authentication(), validation(validators.searchUsers), responseFormatter(
+    async (req: Request, res: Response, next: NextFunction): Promise<IResponse<Record<string, unknown>[]>> => {
+        const data = await userService.search(req.user as HUser, req.query as SearchUsersDto)
+        return { data }
+    }
+))
+
+router.get("/:userId/profile", authentication(), validation(validators.accountAction), responseFormatter(
+    async (req: Request, res: Response, next: NextFunction): Promise<IResponse<Record<string, unknown>>> => {
+        const data = await userService.userProfile(req.user as HUser, req.params as AccountActionDto)
+        return { data }
+    }
+))
 export default router

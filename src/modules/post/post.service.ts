@@ -139,11 +139,16 @@ export class PostService {
     }
 
 
-    async list(user: HUser, { page, limit, search }: ListDto['query']): Promise<IPaginate<HPost>> {
+    async list(user: HUser, { page, limit, search, userId }: ListDto['query']): Promise<IPaginate<HPost>> {
         return await this.postRepository.paginate({
             filter: {
                 ...this.getPrivacy(user),
-                ...(search ? { content: { $regex: search, $options: "i" } } : {})
+                ...(search ? { content: { $regex: search, $options: "i" } } : {}),
+                ...(userId ? { createdBy: userId } : {})
+            },
+            options: {
+                populate: [{ path: "createdBy", select: "firstName lastName email image" }],
+                sort: { createdAt: -1 }
             },
             page,
             limit

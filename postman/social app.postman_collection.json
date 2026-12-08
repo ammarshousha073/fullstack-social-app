@@ -459,6 +459,109 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "friend requests",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "authorization",
+								"value": "Bearer {{ACCESS_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/user/friend-requests",
+							"host": [
+								"{{BASE_URL}}"
+							],
+							"path": [
+								"user",
+								"friend-requests"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "friends",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "authorization",
+								"value": "Bearer {{ACCESS_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/user/friends",
+							"host": [
+								"{{BASE_URL}}"
+							],
+							"path": [
+								"user",
+								"friends"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "search users",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "authorization",
+								"value": "Bearer {{ACCESS_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/user/search?search=Ammar",
+							"host": [
+								"{{BASE_URL}}"
+							],
+							"path": [
+								"user",
+								"search"
+							],
+							"query": [
+								{
+									"key": "search",
+									"value": "Ammar"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "user profile",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "authorization",
+								"value": "Bearer {{ACCESS_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/user/{{FRIEND_ID}}/profile",
+							"host": [
+								"{{BASE_URL}}"
+							],
+							"path": [
+								"user",
+								"{{FRIEND_ID}}",
+								"profile"
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		},
@@ -628,6 +731,43 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "user posts",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "authorization",
+								"value": "Bearer {{ACCESS_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/post?page=1&limit=5&userId={{FRIEND_ID}}",
+							"host": [
+								"{{BASE_URL}}"
+							],
+							"path": [
+								"post"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "limit",
+									"value": "5"
+								},
+								{
+									"key": "userId",
+									"value": "{{FRIEND_ID}}"
+								}
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		},
@@ -740,6 +880,43 @@
 									"key": "content",
 									"value": "reply from Ammar",
 									"type": "text"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "list replies",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "authorization",
+								"value": "Bearer {{ACCESS_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/post/{{POST_ID}}/comment/{{COMMENT_ID}}/reply?page=1&limit=5",
+							"host": [
+								"{{BASE_URL}}"
+							],
+							"path": [
+								"post",
+								"{{POST_ID}}",
+								"comment",
+								"{{COMMENT_ID}}",
+								"reply"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "limit",
+									"value": "5"
 								}
 							]
 						}
@@ -859,6 +1036,29 @@
 									"key": "size",
 									"value": "5"
 								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "my chats",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "authorization",
+								"value": "Bearer {{ACCESS_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/chat",
+							"host": [
+								"{{BASE_URL}}"
+							],
+							"path": [
+								"chat"
 							]
 						}
 					},

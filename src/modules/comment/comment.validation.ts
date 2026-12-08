@@ -55,3 +55,12 @@ export const replyOnComment = (lang: LanguageEnum) => {
         }),
     })
 }
+
+export const listReplies = (lang: LanguageEnum) => {
+    return list(lang).safeExtend({
+        params: z.strictObject({
+            postId: generalValidationFields.id(lang),
+            commentId: generalValidationFields.id(lang),
+        }),
+    })
+}

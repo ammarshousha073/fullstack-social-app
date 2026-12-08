@@ -86,7 +86,8 @@ export const list = (lang: LanguageEnum) => {
         query: z.strictObject({
             page: z.coerce.number().int().min(1).default(1),
             limit: z.coerce.number().int().min(1).max(100).default(5),
-            search: z.string().optional()
+            search: z.string().optional(),
+            userId: generalValidationFields.id(lang).optional()
         })
     })
 }

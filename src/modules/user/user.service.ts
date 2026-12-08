@@ -1,3 +1,4 @@
+import { HydratedDocument } from "mongoose";
 import { IFile } from "../../common/types/multer.types";
 import { IFriendRequest, IUser } from "../../common/interface";
 import { BadRequestException, ConflictException, NotfoundException } from "../../common/exception";
@@ -6,7 +7,7 @@ import { ACCESS_TOKEN_EXPIRES_IN } from "../../config";
 import { HUser } from "../../DB/model/user.model";
 import { AccountStatusEnum, FriendRequestStatusEnum, LogoutEnum } from "../../common/enum";
 import { FriendRequestRepository, UserRepository } from "../../common/repository";
-import { AcceptFriendRequestDto, AccountActionDto, SendFriendRequestDto, UpdateProfileDto } from "./dto/user.dto";
+import { AcceptFriendRequestDto, AccountActionDto, SearchUsersDto, SendFriendRequestDto, UpdateProfileDto } from "./dto/user.dto";
 
 
 export class UserService {
@@ -197,6 +198,86 @@ export class UserService {
                 break;
         }
         return
+    }
+
+    async friendRequests(user: HUser): Promise<IFriendRequest[]> {
+        const requests = await this.friendRequestRepository.find({
+            filter: {
+                receiverId: user._id,
+                status: FriendRequestStatusEnum.PENDING
+            },
+            options: {
+                populate: [{ path: "senderId", select: "firstName lastName email image" }],
+                sort: { createdAt: -1 }
+            }
+        })
+        return requests as unknown as IFriendRequest[]
+    }
+
+    async friends(user: HUser): Promise<IUser[]> {
+        const [account] = await this.userRepository.find({
+            filter: { _id: user._id },
+            options: {
+                populate: [{ path: "friends", select: "firstName lastName email image" }]
+            }
+        }) as HUser[]
+        return (account?.friends || []) as unknown as IUser[]
+    }
+
+    async search(user: HUser, { search = "" }: SearchUsersDto): Promise<Record<string, unknown>[]> {
+        const users = await this.userRepository.find({
+            filter: {
+                _id: { $ne: user._id },
+                ...(search ? {
+                    $or: [
+                        { firstName: { $regex: search, $options: "i" } },
+                        { lastName: { $regex: search, $options: "i" } },
+                        { email: { $regex: search, $options: "i" } }
+                    ]
+                } : {})
+            },
+            projection: { firstName: 1, lastName: 1, email: 1, image: 1 },
+            options: { limit: 20 }
+        }) as HUser[]
+        const requests = await this.friendRequestRepository.find({
+            filter: {
+                $or: [{ senderId: user._id }, { receiverId: user._id }],
+                status: FriendRequestStatusEnum.PENDING
+            }
+        }) as HydratedDocument<IFriendRequest>[]
+        return users.map((account) => {
+            const request = requests.find((item) =>
+                item.senderId.toString() == account._id.toString() || item.receiverId.toString() == account._id.toString()
+            )
+            return {
+                ...account.toJSON(),
+                isFriend: (user.friends || []).some((friend) => friend.toString() == account._id.toString()),
+                friendRequest: request ? { _id: request._id, sentByMe: request.senderId.toString() == user._id.toString() } : null
+            }
+        })
+    }
+
+    async userProfile(user: HUser, { userId }: AccountActionDto): Promise<Record<string, unknown>> {
+        const account = await this.userRepository.findOne({
+            filter: { _id: userId },
+            projection: { firstName: 1, lastName: 1, email: 1, image: 1, coverImage: 1, gender: 1, friends: 1, createdAt: 1 }
+        })
+        if (!account) {
+            throw new NotfoundException("Invalid account")
+        }
+        const request = await this.friendRequestRepository.findOne({
+            filter: {
+                senderId: { $in: [user._id, account._id] },
+                receiverId: { $in: [user._id, account._id] },
+                status: FriendRequestStatusEnum.PENDING
+            }
+        })
+        return {
+            ...account.toJSON(),
+            friendsCount: account.friends?.length || 0,
+            isFriend: (user.friends || []).some((friend) => friend.toString() == account._id.toString()),
+            friendRequest: request ? { _id: request._id, sentByMe: request.senderId.toString() == user._id.toString() } : null
+        }
     }
 }
 

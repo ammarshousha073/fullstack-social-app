@@ -7,7 +7,7 @@ import { fileValidation, localFileUpload } from "../../common/utils/multer";
 import { IFile } from "../../common/types/multer.types";
 import { HUser } from "../../DB/model/user.model";
 import { HComment } from "../../DB/model/comment.model";
-import { ListDto, ReplyOnCommentDto } from "./dto/comment.dto";
+import { ListDto, ListRepliesDto, ReplyOnCommentDto } from "./dto/comment.dto";
 const router = Router({ mergeParams: true })
 router.get("/",
     authentication(),
@@ -47,6 +47,16 @@ router.post("/:commentId/reply",
         async (req: Request, res: Response, next: NextFunction): Promise<IResponse<IComment>> => {
             const data = await commentService.reply(req.user as HUser, req.validate.params as ReplyOnCommentDto['params'], req.validate.body, req.files as IFile[])
             return { status: 201, data }
+        }
+    ))
+
+router.get("/:commentId/reply",
+    authentication(),
+    validation(validators.listReplies),
+    responseFormatter(
+        async (req: Request, res: Response, next: NextFunction): Promise<IResponse<IPaginate<HComment>>> => {
+            const data = await commentService.listReplies(req.user as HUser, req.validate.params as ListRepliesDto['params'], req.validate.query as ListRepliesDto['query'])
+            return { status: 200, data }
         }
     ))
 

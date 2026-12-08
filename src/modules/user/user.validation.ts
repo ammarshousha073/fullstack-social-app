@@ -46,3 +46,11 @@ export const accountAction = (lang: LanguageEnum) => {
         })
     })
 }
+
+export const searchUsers = (lang: LanguageEnum) => {
+    return z.object({
+        query: z.strictObject({
+            search: z.string().optional()
+        })
+    })
+}

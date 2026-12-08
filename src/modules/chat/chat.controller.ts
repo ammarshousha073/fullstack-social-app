@@ -10,6 +10,15 @@ import { GetChatDto, GetGroupChatDto } from "./dto/chat.dto";
 const router = Router({ caseSensitive: true, strict: true })
 
 
+router.get("/",
+    authentication(),
+    responseFormatter(
+        async (req: Request, res: Response, next: NextFunction): Promise<IResponse<IChat[]>> => {
+            const data = await chatService.listChats(req.user as HUser)
+            return { data }
+        }
+    ))
+
 router.get("/:userId",
     authentication(),
     validation(validators.getChat),
