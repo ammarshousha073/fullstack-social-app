@@ -1,0 +1,61 @@
+# Render blueprint: the API (free web service) and its Redis (free Key Value).
+# Secrets marked "sync: false" are typed in by the owner in the Render dashboard.
+services:
+  - type: web
+    name: orbit-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: APPLICATION_NAME
+        value: orbit
+      - key: SEED_DEMO
+        value: "true"
+      - key: SALT
+        value: "12"
+      - key: IV_LENTGH
+        value: "16"
+      - key: ACCESS_TOKEN_EXPIRES_IN
+        value: "1800"
+      - key: REFRESH_TOKEN_EXPIRES_IN
+        value: "31536000"
+      - key: AWS_S3_EXPIRES_IN
+        value: "120"
+      - key: ENC_KEY
+        generateValue: true
+      - key: ACCESS_USER_TOKEN_SIGNATURE
+        generateValue: true
+      - key: ACCESS_ADMIN_TOKEN_SIGNATURE
+        generateValue: true
+      - key: REFRESH_TOKEN_SIGNATURE
+        generateValue: true
+      - key: REDIS_URI
+        fromService:
+          type: keyvalue
+          name: orbit-redis
+          property: connectionString
+      - key: DB_URI
+        sync: false
+      - key: AWS_REGION
+        sync: false
+      - key: AWS_BUCKET_NAME
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_ACCESS_SECRET_KEY
+        sync: false
+      - key: APP_EMAIL
+        sync: false
+      - key: APP_PASSWORD
+        sync: false
+
+  - type: keyvalue
+    name: orbit-redis
+    plan: free
+    ipAllowList: []
