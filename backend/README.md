@@ -2,9 +2,7 @@
 
 A social media REST + GraphQL + realtime API built with **Node.js, Express 5 and TypeScript**.
 
-The web app that uses this API lives in **[orbit-web](https://github.com/ammarshousha073/orbit-web)** (React + TypeScript).
-
-![orbit web app](https://raw.githubusercontent.com/ammarshousha073/orbit-web/main/docs/screenshots/home-dark.png)
+The web app that uses this API is in **[../frontend](../frontend)** (React + TypeScript).
 
 ## Features
 

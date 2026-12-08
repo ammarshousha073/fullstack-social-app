@@ -1,7 +1,7 @@
 # orbit. — social app (frontend)
 
 A full social network web app built with React and TypeScript, connected to my
-[Express + MongoDB backend](https://github.com/ammarshousha073/social-app).
+[Express + MongoDB backend](../backend).
 Posts, reactions, comments, friends, and real-time chat (direct and group) over Socket.IO,
 with a light ("Paper") and dark ("Plum") theme and a layout that works from phone to desktop.
 
@@ -37,11 +37,11 @@ React 19 · TypeScript · Vite · Tailwind CSS v4 · TanStack Query · React Rou
 
 ## Getting started
 
-You need the [backend](https://github.com/ammarshousha073/social-app) running first (default `http://localhost:3000`).
+You need the [backend](../backend) running first (default `http://localhost:3000`).
 
 ```bash
-git clone https://github.com/ammarshousha073/orbit-web.git
-cd orbit-web
+git clone https://github.com/ammarshousha073/fullstack-social-app.git
+cd fullstack-social-app/frontend
 npm install
 cp .env.example .env      # set VITE_API_URL to your backend URL
 npm run dev               # http://localhost:5173
