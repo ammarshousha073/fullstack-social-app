@@ -5,6 +5,7 @@ services:
     name: orbit-api
     runtime: node
     plan: free
+    region: frankfurt
     rootDir: backend
     buildCommand: npm install --include=dev && npm run build
     startCommand: npm start
@@ -58,4 +59,5 @@ services:
   - type: keyvalue
     name: orbit-redis
     plan: free
+    region: frankfurt
     ipAllowList: []
