@@ -1,27 +1,30 @@
 import clsx from 'clsx'
 import { Loader2, X } from 'lucide-react'
-import { forwardRef, useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { Link } from 'react-router-dom'
 import { assetUrl } from '../lib/api'
 import { fullName, initials } from '../lib/format'
 import type { User } from '../lib/types'
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
+type Variant = 'primary' | 'accent' | 'secondary' | 'ghost' | 'danger'
 
 export const Button = forwardRef<
   HTMLButtonElement,
-  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean; size?: 'sm' | 'md' }
+  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean; size?: 'sm' | 'md' | 'lg' }
 >(function Button({ variant = 'primary', size = 'md', loading, className, children, disabled, ...props }, ref) {
   return (
     <button
       ref={ref}
       disabled={disabled || loading}
       className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-full font-medium transition-[background,color,transform,box-shadow] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50',
-        size === 'sm' ? 'h-8 px-3.5 text-[13px]' : 'h-10 px-5 text-sm',
-        variant === 'primary' && 'bg-ink text-paper hover:bg-ink/85',
-        variant === 'secondary' && 'border border-line bg-surface text-ink hover:border-ink/30',
-        variant === 'ghost' && 'text-muted hover:bg-sunken hover:text-ink',
+        'inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-semibold tracking-[-0.005em] transition-[background,color,border-color,transform,box-shadow,opacity] duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+        size === 'sm' && 'h-8 px-3.5 text-[13px]',
+        size === 'md' && 'h-10 px-[18px] text-sm',
+        size === 'lg' && 'h-12 px-6 text-[15px]',
+        variant === 'primary' && 'bg-ink text-paper hover:opacity-90',
+        variant === 'accent' && 'bg-accent text-accent-ink shadow-[0_1px_0_rgba(255,255,255,0.15)_inset] hover:brightness-[1.06]',
+        variant === 'secondary' && 'border border-line bg-surface text-ink hover:border-line-strong hover:bg-hover',
+        variant === 'ghost' && 'text-muted hover:bg-hover hover:text-ink',
         variant === 'danger' && 'bg-accent text-accent-ink hover:brightness-95',
         className,
       )}
@@ -33,6 +36,81 @@ export const Button = forwardRef<
   )
 })
 
+export const IconButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { label: string; size?: 'sm' | 'md'; active?: boolean }>(
+  function IconButton({ label, size = 'md', active, className, children, ...props }, ref) {
+    return (
+      <button
+        ref={ref}
+        aria-label={label}
+        title={label}
+        className={clsx(
+          'grid shrink-0 place-items-center rounded-full transition duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40',
+          size === 'sm' ? 'size-8' : 'size-9',
+          active ? 'bg-hover text-ink' : 'text-muted hover:bg-hover hover:text-ink',
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </button>
+    )
+  },
+)
+
+export function Menu({ trigger, children, align = 'right', className }: { trigger: (props: { open: boolean; toggle: () => void }) => ReactNode; children: (close: () => void) => ReactNode; align?: 'left' | 'right'; className?: string }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDown = (event: MouseEvent) => !ref.current?.contains(event.target as Node) && setOpen(false)
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false)
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+  return (
+    <div ref={ref} className="relative">
+      {trigger({ open, toggle: () => setOpen((value) => !value) })}
+      {open && (
+        <div
+          role="menu"
+          className={clsx(
+            'menu-in absolute z-40 mt-1.5 min-w-[200px] rounded-2xl border border-line bg-surface p-1.5 shadow-pop',
+            align === 'right' ? 'right-0' : 'left-0',
+            className,
+          )}
+        >
+          {children(() => setOpen(false))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function MenuItem({ icon, children, onClick, tone, hint }: { icon?: ReactNode; children: ReactNode; onClick: () => void; tone?: 'danger'; hint?: string }) {
+  return (
+    <button
+      role="menuitem"
+      onClick={onClick}
+      className={clsx(
+        'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition hover:bg-hover',
+        tone === 'danger' ? 'text-accent' : 'text-ink',
+      )}
+    >
+      {icon && <span className={clsx('grid size-5 place-items-center', tone === 'danger' ? 'text-accent' : 'text-muted')}>{icon}</span>}
+      <span className="flex-1">{children}</span>
+      {hint && <span className="text-xs text-faint">{hint}</span>}
+    </button>
+  )
+}
+
+export function Skeleton({ className }: { className?: string }) {
+  return <div className={clsx('skeleton rounded-md', className)} />
+}
+
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: string; error?: string }>(
   function Input({ label, hint, error, className, id, ...props }, ref) {
     const inputId = id ?? props.name
@@ -43,7 +121,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
           ref={ref}
           id={inputId}
           className={clsx(
-            'h-11 w-full rounded-xl border bg-surface px-3.5 text-[15px] outline-none transition placeholder:text-faint focus:border-ink focus:ring-4 focus:ring-ink/5',
+            'h-12 w-full rounded-xl border bg-surface px-4 text-[15px] outline-none transition duration-150 placeholder:text-faint hover:border-line-strong focus:border-accent focus:ring-4 focus:ring-accent/15',
             error ? 'border-accent' : 'border-line',
             className,
           )}
@@ -106,7 +184,7 @@ export function Avatar({ user, size = 40, link = false, ring = false }: { user?:
 }
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <section className={clsx('rounded-2xl border border-line bg-surface shadow-card', className)}>{children}</section>
+  return <section className={clsx('rounded-[20px] border border-line bg-surface shadow-card', className)}>{children}</section>
 }
 
 export function Spinner({ className }: { className?: string }) {
@@ -158,11 +236,23 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   )
 }
 
-export function Logo({ className }: { className?: string }) {
+export function LogoMark({ size = 28, className }: { size?: number; className?: string }) {
   return (
-    <span className={clsx('inline-flex items-baseline font-display text-[26px] font-bold tracking-[-0.04em]', className)}>
-      orbit
-      <span className="ml-0.5 inline-block size-[7px] rounded-full bg-accent" />
+    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" className={className} aria-hidden>
+      <circle cx="16" cy="16" r="7" fill="currentColor" />
+      <ellipse cx="16" cy="16" rx="14" ry="6.2" transform="rotate(-28 16 16)" stroke="currentColor" strokeWidth="1.8" opacity="0.35" />
+      <circle cx="27.4" cy="9.8" r="3" fill="var(--accent)" />
+    </svg>
+  )
+}
+
+export function Logo({ className, mark = true }: { className?: string; mark?: boolean }) {
+  return (
+    <span className={clsx('inline-flex items-center gap-2 font-display text-[24px] font-bold tracking-[-0.045em] text-ink', className)}>
+      {mark && <LogoMark size={30} />}
+      <span>
+        orbit<span className="text-accent">.</span>
+      </span>
     </span>
   )
 }

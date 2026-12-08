@@ -1,6 +1,6 @@
 import { Check, Clock, MessageCircle, Search, UserPlus, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Avatar, Button, Card, Empty, Segmented, Spinner } from '../components/ui'
 import { useFriendActions } from '../lib/actions'
 import { fullName, handle, timeAgo } from '../lib/format'
@@ -10,7 +10,12 @@ type Tab = 'find' | 'requests' | 'friends'
 
 export function People() {
   const requests = useFriendRequests()
-  const [tab, setTab] = useState<Tab>(() => ((requests.data?.length ?? 0) > 0 ? 'requests' : 'find'))
+  const location = useLocation()
+  const wanted = (location.state as { tab?: Tab } | null)?.tab
+  const [tab, setTab] = useState<Tab>(() => wanted ?? ((requests.data?.length ?? 0) > 0 ? 'requests' : 'find'))
+  useEffect(() => {
+    if (wanted) setTab(wanted)
+  }, [wanted, location.key])
 
   return (
     <div className="mx-auto max-w-[620px] px-3 py-4 sm:px-0 lg:py-6">

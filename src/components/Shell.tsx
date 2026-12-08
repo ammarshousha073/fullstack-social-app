@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { Home, LogOut, MessageCircle, Moon, Search, Settings, Sun, User as UserIcon, Users } from 'lucide-react'
+import { Home, LogOut, MessageCircle, Moon, MoreHorizontal, PenSquare, Plus, Search, Settings, Sun, User as UserIcon, Users, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -9,8 +9,20 @@ import { fullName, handle } from '../lib/format'
 import { keys, useFriendRequests } from '../lib/queries'
 import { getSocket } from '../lib/socket'
 import { useTheme } from '../lib/theme'
-import { Avatar, Logo } from './ui'
+import { Avatar, Button, IconButton, Logo, LogoMark, Menu, MenuItem } from './ui'
 import { RightRail } from './RightRail'
+
+type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; badge?: number }
+
+function Badge({ count, dot }: { count?: number; dot?: boolean }) {
+  if (!count) return null
+  if (dot) return <span className="absolute right-3 top-2.5 size-2 rounded-full bg-accent ring-2 ring-paper" />
+  return (
+    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-bold tabular-nums text-accent-ink">
+      {count > 99 ? '99+' : count}
+    </span>
+  )
+}
 
 export function Shell() {
   const me = useMe()
@@ -49,7 +61,7 @@ export function Shell() {
     if (location.pathname.startsWith('/messages')) setUnread(0)
   }, [location.pathname])
 
-  const nav = [
+  const nav: NavItem[] = [
     { to: '/', label: 'Home', icon: Home, end: true },
     { to: '/people', label: 'People', icon: Users, badge: requestCount },
     { to: '/messages', label: 'Messages', icon: MessageCircle, badge: unread },
@@ -57,99 +69,181 @@ export function Shell() {
     { to: '/settings', label: 'Settings', icon: Settings },
   ]
 
+  const compose = () => navigate('/', { state: { compose: Date.now() } })
+  const signOut = async () => {
+    await logout()
+    navigate('/login')
+  }
+
+  const accountMenu = (close: () => void) => (
+    <>
+      <div className="mb-1 flex items-center gap-3 border-b border-line px-3 pb-3 pt-2">
+        <Avatar user={me} size={36} />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold">{fullName(me)}</p>
+          <p className="truncate text-xs text-muted">{handle(me)}</p>
+        </div>
+      </div>
+      <MenuItem icon={<UserIcon className="size-[18px]" />} onClick={() => (close(), navigate(`/u/${me._id}`))}>
+        View profile
+      </MenuItem>
+      <MenuItem icon={<Settings className="size-[18px]" />} onClick={() => (close(), navigate('/settings'))}>
+        Settings
+      </MenuItem>
+      <MenuItem icon={theme === 'dark' ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />} onClick={() => (close(), toggle())}>
+        {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+      </MenuItem>
+      <div className="my-1 h-px bg-line" />
+      <MenuItem icon={<LogOut className="size-[18px]" />} tone="danger" onClick={() => (close(), void signOut())}>
+        Log out
+      </MenuItem>
+    </>
+  )
+
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[1280px] gap-6 px-0 sm:px-4 lg:px-6">
-      <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col py-6 lg:flex">
-        <Link to="/" className="mb-8 px-3">
-          <Logo />
+    <div className="mx-auto flex min-h-dvh max-w-[1320px] justify-center gap-6 md:px-5 lg:gap-10 lg:px-8">
+      <aside className="sticky top-0 hidden h-dvh w-[72px] shrink-0 flex-col items-center py-6 md:flex lg:w-[248px] lg:items-stretch">
+        <Link to="/" className="mb-9 flex h-10 items-center px-1 lg:px-3" aria-label="orbit home">
+          <Logo className="hidden lg:inline-flex" />
+          <LogoMark size={32} className="text-ink lg:hidden" />
         </Link>
-        <nav className="flex flex-col gap-0.5">
+
+        <nav className="flex flex-col gap-1" aria-label="Main">
           {nav.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.end}
+              title={item.label}
               className={({ isActive }) =>
                 clsx(
-                  'group flex h-11 items-center gap-3.5 rounded-full px-3.5 text-[15px] transition',
-                  isActive ? 'bg-surface font-semibold text-ink shadow-card' : 'text-muted hover:bg-sunken hover:text-ink',
+                  'group relative flex h-12 w-12 items-center justify-center gap-4 rounded-2xl text-[15px] transition-[background,color] duration-150 lg:w-auto lg:justify-start lg:px-3.5',
+                  isActive ? 'bg-surface font-semibold text-ink shadow-card ring-1 ring-line' : 'text-muted hover:bg-hover hover:text-ink',
                 )
               }
             >
-              <item.icon className="size-[19px]" strokeWidth={2} />
-              <span className="flex-1">{item.label}</span>
-              {item.badge ? (
-                <span className="grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-semibold leading-5 text-accent-ink">
-                  {item.badge}
-                </span>
-              ) : null}
+              {({ isActive }) => (
+                <>
+                  <item.icon className={clsx('size-[21px] shrink-0 transition-transform duration-150 group-active:scale-90', isActive && 'text-accent')} strokeWidth={isActive ? 2.3 : 1.9} />
+                  <span className="hidden flex-1 lg:inline">{item.label}</span>
+                  <span className="hidden lg:inline">
+                    <Badge count={item.badge} />
+                  </span>
+                  {item.badge ? <span className="absolute right-2 top-2 size-2 rounded-full bg-accent ring-2 ring-paper lg:hidden" /> : null}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
 
+        <Button variant="accent" size="lg" onClick={compose} className="mt-6 hidden w-full lg:inline-flex">
+          <PenSquare className="size-[18px]" />
+          New post
+        </Button>
         <button
-          onClick={() => navigate('/people')}
-          className="mt-6 flex h-11 items-center gap-3 rounded-full border border-line px-3.5 text-left text-sm text-muted transition hover:border-ink/30 hover:text-ink"
+          onClick={compose}
+          className="mt-6 grid size-12 place-items-center rounded-2xl bg-accent text-accent-ink transition hover:brightness-105 active:scale-95 lg:hidden"
+          aria-label="New post"
+          title="New post"
         >
-          <Search className="size-4" />
-          Find people
+          <Plus className="size-5" strokeWidth={2.4} />
         </button>
 
-        <div className="mt-auto flex items-center gap-3 rounded-2xl p-2">
-          <Avatar user={me} size={38} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{fullName(me)}</p>
-            <p className="truncate text-xs text-muted">{handle(me)}</p>
-          </div>
-          <button onClick={toggle} className="grid size-8 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink" aria-label="Toggle theme">
-            {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
-          </button>
-          <button
-            onClick={async () => {
-              await logout()
-              navigate('/login')
-            }}
-            className="grid size-8 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink"
-            aria-label="Log out"
+        <button
+          onClick={() => navigate('/people')}
+          className="mt-3 hidden h-11 items-center gap-3 rounded-full border border-line px-4 text-left text-sm text-faint transition hover:border-line-strong hover:text-muted lg:flex"
+        >
+          <Search className="size-4" />
+          Search people
+        </button>
+
+        <div className="mt-auto w-full">
+          <Menu
+            align="left"
+            className="bottom-full mb-2 w-[248px]"
+            trigger={({ toggle: open, open: isOpen }) => (
+              <button
+                onClick={open}
+                className={clsx(
+                  'flex w-full items-center justify-center gap-3 rounded-2xl p-1.5 text-left transition hover:bg-hover lg:justify-start lg:p-2',
+                  isOpen && 'bg-hover',
+                )}
+                aria-label="Account menu"
+              >
+                <Avatar user={me} size={40} />
+                <span className="hidden min-w-0 flex-1 lg:block">
+                  <span className="block truncate text-sm font-semibold">{fullName(me)}</span>
+                  <span className="block truncate text-xs text-muted">{handle(me)}</span>
+                </span>
+                <MoreHorizontal className="hidden size-[18px] text-muted lg:block" />
+              </button>
+            )}
           >
-            <LogOut className="size-4" />
-          </button>
+            {accountMenu}
+          </Menu>
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 pb-24 lg:pb-10">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-paper/90 px-4 py-3 backdrop-blur lg:hidden">
-          <Link to="/">
-            <Logo className="text-[22px]" />
+      <main className="min-w-0 max-w-[640px] flex-1 pb-28 md:pb-10">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-paper/85 px-4 backdrop-blur-xl md:hidden">
+          <Link to="/" aria-label="orbit home">
+            <Logo className="text-[21px]" />
           </Link>
-          <div className="flex items-center gap-1">
-            <button onClick={toggle} className="grid size-9 place-items-center rounded-full text-muted hover:bg-sunken" aria-label="Toggle theme">
-              {theme === 'dark' ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
-            </button>
-            <Link to={`/u/${me._id}`}>
-              <Avatar user={me} size={32} />
-            </Link>
+          <div className="flex items-center gap-0.5">
+            <IconButton label="Search people" onClick={() => navigate('/people')}>
+              <Search className="size-[20px]" />
+            </IconButton>
+            <Menu
+              trigger={({ toggle: open }) => (
+                <button onClick={open} className="ml-1 rounded-full" aria-label="Account menu">
+                  <Avatar user={me} size={32} />
+                </button>
+              )}
+              className="w-[240px]"
+            >
+              {accountMenu}
+            </Menu>
           </div>
         </header>
-        <Outlet />
+        <div key={location.pathname} className="fade-in">
+          <Outlet />
+        </div>
       </main>
 
       <RightRail />
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        {nav.slice(0, 4).map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.end}
-            className={({ isActive }) => clsx('relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px]', isActive ? 'text-ink' : 'text-faint')}
-          >
-            <item.icon className="size-5" />
-            {item.label}
-            {item.badge ? <span className="absolute right-[calc(50%-18px)] top-2 size-2 rounded-full bg-accent" /> : null}
-          </NavLink>
-        ))}
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" aria-label="Main">
+        <div className="mx-auto flex h-16 max-w-md items-center justify-around px-2">
+          {[nav[0], nav[1]].map((item) => (
+            <MobileTab key={item.to} item={item} />
+          ))}
+          <button onClick={compose} className="grid size-12 place-items-center rounded-2xl bg-accent text-accent-ink shadow-lift transition active:scale-90" aria-label="New post">
+            <Plus className="size-6" strokeWidth={2.4} />
+          </button>
+          {[nav[2], nav[3]].map((item) => (
+            <MobileTab key={item.to} item={item} />
+          ))}
+        </div>
       </nav>
     </div>
+  )
+}
+
+function MobileTab({ item }: { item: NavItem }) {
+  return (
+    <NavLink
+      to={item.to}
+      end={item.end}
+      aria-label={item.label}
+      className={({ isActive }) => clsx('relative grid h-12 w-14 place-items-center rounded-2xl transition active:scale-90', isActive ? 'text-ink' : 'text-faint')}
+    >
+      {({ isActive }) => (
+        <>
+          <item.icon className="size-[23px]" strokeWidth={isActive ? 2.4 : 1.9} />
+          {isActive && <span className="absolute bottom-0.5 size-1 rounded-full bg-accent" />}
+          <Badge count={item.badge} dot />
+        </>
+      )}
+    </NavLink>
   )
 }

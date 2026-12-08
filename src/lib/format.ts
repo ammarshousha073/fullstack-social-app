@@ -18,24 +18,21 @@ export function handle(user?: Partial<User> | null) {
   return '@' + (user?.email?.split('@')[0] ?? 'member')
 }
 
-const units: [Intl.RelativeTimeFormatUnit, number][] = [
-  ['year', 31536000],
-  ['month', 2592000],
-  ['week', 604800],
-  ['day', 86400],
-  ['hour', 3600],
-  ['minute', 60],
-]
-
 export function timeAgo(date?: string) {
   if (!date) return ''
-  const seconds = Math.round((new Date(date).getTime() - Date.now()) / 1000)
-  if (Math.abs(seconds) < 45) return 'just now'
-  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto', style: 'short' })
-  for (const [unit, size] of units) {
-    if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit)
-  }
-  return rtf.format(Math.round(seconds / 60), 'minute')
+  const then = new Date(date)
+  const seconds = Math.max(0, Math.round((Date.now() - then.getTime()) / 1000))
+  if (seconds < 45) return 'now'
+  if (seconds < 3600) return `${Math.round(seconds / 60)}m`
+  if (seconds < 86400) return `${Math.round(seconds / 3600)}h`
+  if (seconds < 604800) return `${Math.round(seconds / 86400)}d`
+  const sameYear = then.getFullYear() === new Date().getFullYear()
+  return then.toLocaleDateString('en', { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) })
+}
+
+export function fullDate(date?: string) {
+  if (!date) return ''
+  return new Date(date).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 export function clockTime(date?: string) {
