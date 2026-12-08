@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import express from 'express';
 import { DB_URI } from "../config.js";
+import { seedDemo } from "./seed.demo";
 
 export const bootstrapDB = async (app:express.Application, port:number) => {
     try {
@@ -10,6 +11,7 @@ export const bootstrapDB = async (app:express.Application, port:number) => {
         console.log("Database Port:", mongoose.connection.port);
         console.log(mongoose.connection.db?.databaseName);
         console.log(`database connected successfully 😍😍`);
+        if (process.env.SEED_DEMO === "true") await seedDemo()
 
     } catch (error) {
         console.log(error);

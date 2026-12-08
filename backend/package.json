@@ -4,6 +4,8 @@
   "description": "",
   "main": "dist/main.js",
   "scripts": {
+    "build": "tsc",
+    "start": "node dist/main.js",
     "start:dev": "concurrently -k \"tsc --watch\" \"cross-env NODE_ENV=development node --watch dist/main.js\""
   },
   "keywords": [],

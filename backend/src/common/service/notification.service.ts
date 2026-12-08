@@ -1,20 +1,26 @@
 import { App, cert, initializeApp } from "firebase-admin/app";
 import { getMessaging } from "firebase-admin/messaging";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { cacheService, CacheService } from "./cache.service";
 import { UserIdType } from "./token.service";
 
 
 export class NotificationService {
-    private client: App
+    private client?: App
     private cacheService: CacheService
     constructor() {
-        const serviceAccount = JSON.parse(readFileSync(resolve("./src/config/firebase-adminsdk.json")) as unknown as string)
+        this.cacheService = cacheService
+        // The service account file is optional: without it push notifications are skipped.
+        const path = process.env.FIREBASE_SERVICE_ACCOUNT_PATH ?? resolve("./src/config/firebase-adminsdk.json")
+        if (!existsSync(path)) {
+            console.log("Firebase service account not found, push notifications are disabled")
+            return
+        }
+        const serviceAccount = JSON.parse(readFileSync(path, "utf8"))
         this.client = initializeApp({
             credential: cert(serviceAccount)
         })
-        this.cacheService = cacheService
     }
 
 
@@ -49,6 +55,7 @@ export class NotificationService {
         token: string,
         notification: { title: string, body: string, imageUrl?: string }
     }) {
+        if (!this.client) return
 
         return await getMessaging(this.client).send({
             token,
