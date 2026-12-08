@@ -1,7 +1,7 @@
 import { Check, Clock, MessageCircle, Search, UserPlus, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Avatar, Button, Card, Empty, Segmented, Spinner } from '../components/ui'
+import { Avatar, Button, Card, Empty, PageHeader, Segmented, Skeleton, Spinner } from '../components/ui'
 import { useFriendActions } from '../lib/actions'
 import { fullName, handle, timeAgo } from '../lib/format'
 import { useFriendRequests, useFriends, usePeople } from '../lib/queries'
@@ -18,9 +18,8 @@ export function People() {
   }, [wanted, location.key])
 
   return (
-    <div className="mx-auto max-w-[620px] px-3 py-4 sm:px-0 lg:py-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 px-1">
-        <h1 className="font-display text-2xl font-semibold tracking-tight">People</h1>
+    <div className="px-3 pb-6 sm:px-0">
+      <PageHeader title="People" subtitle="Find friends, answer requests and keep up with your circle.">
         <Segmented
           value={tab}
           onChange={setTab}
@@ -30,10 +29,25 @@ export function People() {
             { value: 'friends', label: 'Friends' },
           ]}
         />
+      </PageHeader>
+      <div className="mt-1">
+        {tab === 'find' && <Discover />}
+        {tab === 'requests' && <Requests />}
+        {tab === 'friends' && <Friends />}
       </div>
-      {tab === 'find' && <Discover />}
-      {tab === 'requests' && <Requests />}
-      {tab === 'friends' && <Friends />}
+    </div>
+  )
+}
+
+function RowSkeleton() {
+  return (
+    <div className="flex items-center gap-3 px-5 py-4">
+      <Skeleton className="size-12 rounded-full" />
+      <div className="flex-1 space-y-2">
+        <Skeleton className="h-3 w-40" />
+        <Skeleton className="h-2.5 w-24" />
+      </div>
+      <Skeleton className="h-8 w-20 rounded-full" />
     </div>
   )
 }
@@ -52,18 +66,20 @@ function Discover() {
   return (
     <Card>
       <div className="border-b border-line p-3">
-        <div className="flex h-11 items-center gap-2.5 rounded-xl bg-sunken px-3.5">
-          <Search className="size-4 text-muted" />
-          <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Search by name or email" className="h-full flex-1 bg-transparent text-[15px] outline-none placeholder:text-faint" />
+        <div className="flex h-12 items-center gap-3 rounded-2xl border border-transparent bg-sunken px-4 transition focus-within:border-accent focus-within:bg-surface focus-within:ring-4 focus-within:ring-accent/15">
+          <Search className="size-[18px] text-muted" />
+          <input autoFocus value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Search by name or email" aria-label="Search people" className="h-full flex-1 bg-transparent text-[15px] outline-none placeholder:text-faint" />
           {people.isFetching && <Spinner className="size-4" />}
         </div>
       </div>
-      {people.data?.length === 0 ? (
+      {people.isLoading ? (
+        <div className="divide-y divide-line">{[0, 1, 2, 3].map((key) => <RowSkeleton key={key} />)}</div>
+      ) : people.data?.length === 0 ? (
         <Empty icon={<Search className="size-5" />} title="No one found" body="Try a different name or email." />
       ) : (
         <ul className="divide-y divide-line">
           {people.data?.map((person) => (
-            <li key={person._id} className="flex items-center gap-3 px-4 py-3">
+            <li key={person._id} className="flex items-center gap-3.5 px-5 py-3.5 transition hover:bg-hover">
               <Avatar user={person} size={46} link />
               <div className="min-w-0 flex-1">
                 <Link to={`/u/${person._id}`} className="block truncate font-semibold hover:underline">
@@ -72,8 +88,8 @@ function Discover() {
                 <p className="truncate text-sm text-muted">{handle(person)}</p>
               </div>
               {person.isFriend ? (
-                <span className="inline-flex items-center gap-1.5 text-sm text-green">
-                  <Check className="size-4" /> Friends
+                <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-sunken px-3 text-[13px] font-semibold text-green">
+                  <Check className="size-3.5" /> Friends
                 </span>
               ) : person.friendRequest ? (
                 person.friendRequest.sentByMe ? (
@@ -81,12 +97,12 @@ function Discover() {
                     <Clock className="size-3.5" /> Requested
                   </Button>
                 ) : (
-                  <Button size="sm" onClick={() => accept.mutate(person.friendRequest!._id)}>
-                    Accept
+                  <Button variant="accent" size="sm" onClick={() => accept.mutate(person.friendRequest!._id)}>
+                    Confirm
                   </Button>
                 )
               ) : (
-                <Button variant="secondary" size="sm" onClick={() => send.mutate(person._id)}>
+                <Button size="sm" loading={send.isPending && send.variables === person._id} onClick={() => send.mutate(person._id)}>
                   <UserPlus className="size-3.5" /> Add
                 </Button>
               )}
@@ -101,7 +117,12 @@ function Discover() {
 function Requests() {
   const requests = useFriendRequests()
   const { accept, cancel } = useFriendActions()
-  if (requests.isLoading) return <Spinner className="mx-auto mt-10" />
+  if (requests.isLoading)
+    return (
+      <Card className="divide-y divide-line">
+        {[0, 1].map((key) => <RowSkeleton key={key} />)}
+      </Card>
+    )
   if (!requests.data?.length)
     return (
       <Card>
@@ -112,20 +133,22 @@ function Requests() {
     <Card>
       <ul className="divide-y divide-line">
         {requests.data.map((request) => (
-          <li key={request._id} className="flex items-center gap-3 px-4 py-3.5">
+          <li key={request._id} className="rise flex flex-wrap items-center gap-3.5 px-5 py-4 sm:flex-nowrap">
             <Avatar user={request.senderId} size={46} link />
             <div className="min-w-0 flex-1">
               <Link to={`/u/${request.senderId._id}`} className="block truncate font-semibold hover:underline">
                 {fullName(request.senderId)}
               </Link>
-              <p className="text-sm text-muted">Sent {timeAgo(request.createdAt)}</p>
+              <p className="text-sm text-muted">Wants to be friends · {timeAgo(request.createdAt)}</p>
             </div>
-            <Button size="sm" onClick={() => accept.mutate(request._id)}>
-              <Check className="size-3.5" /> Accept
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => cancel.mutate(request._id)} aria-label="Decline">
-              <X className="size-4" />
-            </Button>
+            <div className="flex w-full gap-2 pl-[60px] sm:w-auto sm:pl-0">
+              <Button variant="accent" size="sm" className="flex-1 sm:flex-none" loading={accept.isPending && accept.variables === request._id} onClick={() => accept.mutate(request._id)}>
+                <Check className="size-3.5" /> Confirm
+              </Button>
+              <Button variant="secondary" size="sm" className="flex-1 sm:flex-none" onClick={() => cancel.mutate(request._id)}>
+                <X className="size-3.5" /> Delete
+              </Button>
+            </div>
           </li>
         ))}
       </ul>
@@ -136,7 +159,18 @@ function Requests() {
 function Friends() {
   const friends = useFriends()
   const navigate = useNavigate()
-  if (friends.isLoading) return <Spinner className="mx-auto mt-10" />
+  if (friends.isLoading)
+    return (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {[0, 1, 2].map((key) => (
+          <Card key={key} className="flex flex-col items-center p-5">
+            <Skeleton className="size-[68px] rounded-full" />
+            <Skeleton className="mt-4 h-3 w-24" />
+            <Skeleton className="mt-5 h-8 w-full rounded-full" />
+          </Card>
+        ))}
+      </div>
+    )
   if (!friends.data?.length)
     return (
       <Card>
@@ -146,7 +180,7 @@ function Friends() {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {friends.data.map((friend) => (
-        <Card key={friend._id} className="flex flex-col items-center p-5 text-center">
+        <Card key={friend._id} className="rise flex flex-col items-center p-5 text-center transition hover:-translate-y-0.5 hover:shadow-lift">
           <Avatar user={friend} size={68} link />
           <Link to={`/u/${friend._id}`} className="mt-3 line-clamp-1 font-semibold hover:underline">
             {fullName(friend)}

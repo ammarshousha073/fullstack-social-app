@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Globe2, MessageCircle, ThumbsUp } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button, Input, Logo } from '../components/ui'
@@ -6,41 +6,66 @@ import { useAuth } from '../context/auth'
 import { useToast } from '../context/toast'
 import { api, errorMessage } from '../lib/api'
 
+function PreviewCard() {
+  return (
+    <div className="relative mx-auto w-full max-w-[400px]" aria-hidden>
+      <div className="absolute -right-4 -top-12 rotate-[2deg] rounded-2xl border border-paper/10 bg-paper/[0.06] px-4 py-3 text-sm text-paper/80 backdrop-blur">
+        <span className="font-semibold text-paper">Sara</span> sent you a message
+      </div>
+      <div className="rounded-[22px] bg-paper p-5 text-ink shadow-[0_30px_80px_-30px_rgba(0,0,0,0.6)]">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-full bg-[#2F7D5B] font-display text-sm font-semibold text-white">OK</span>
+          <div>
+            <p className="text-sm font-semibold">Omar Khaled</p>
+            <p className="flex items-center gap-1 text-xs text-muted">
+              2h · <Globe2 className="size-3" /> Everyone
+            </p>
+          </div>
+        </div>
+        <p className="mt-3 text-[14px] leading-relaxed">Finally shipped realtime notifications at work. Sockets, Redis and a lot of coffee ☕️</p>
+        <div className="mt-4 flex items-center gap-2 text-xs text-muted">
+          <span>👍❤️😂</span> 24 reactions
+        </div>
+        <div className="mt-3 grid grid-cols-2 border-t border-line pt-2 text-[13px] font-semibold text-muted">
+          <span className="flex items-center justify-center gap-1.5 py-1.5 text-accent">
+            <ThumbsUp className="size-3.5" /> Liked
+          </span>
+          <span className="flex items-center justify-center gap-1.5 py-1.5">
+            <MessageCircle className="size-3.5" /> Comment
+          </span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function AuthLayout({ title, subtitle, children, footer }: { title: string; subtitle: string; children: ReactNode; footer: ReactNode }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
       <aside className="relative hidden overflow-hidden bg-ink p-12 text-paper lg:flex lg:flex-col">
-        <Logo className="text-[30px] text-paper" />
-        <div className="mt-auto max-w-lg">
-          <p className="font-display text-[56px] font-semibold leading-[0.98] tracking-[-0.035em]">
+        <Logo className="text-[28px] text-paper!" />
+        <div className="my-auto py-12">
+          <PreviewCard />
+        </div>
+        <div className="max-w-lg">
+          <p className="font-display text-[52px] leading-[0.98] tracking-[-0.04em]">
             Your people,
             <br />
             <span className="text-accent">in one orbit.</span>
           </p>
-          <p className="mt-6 max-w-md text-[17px] leading-relaxed text-paper/65">
+          <p className="mt-5 max-w-md text-[16px] leading-relaxed text-paper/65">
             Share moments with friends, react, reply and chat in real time. Built for the conversations that matter.
           </p>
         </div>
-        <div className="mt-14 flex gap-10 border-t border-paper/15 pt-6 text-sm text-paper/60">
-          <span>
-            <strong className="block font-display text-2xl text-paper">Realtime</strong>chat & groups
-          </span>
-          <span>
-            <strong className="block font-display text-2xl text-paper">Private</strong>post privacy
-          </span>
-          <span>
-            <strong className="block font-display text-2xl text-paper">5</strong>reactions
-          </span>
-        </div>
-        <div className="pointer-events-none absolute -right-40 -top-40 size-[520px] rounded-full border-[56px] border-paper/[0.04]" />
-        <div className="pointer-events-none absolute right-24 top-28 size-5 rounded-full bg-accent" />
+        <div className="pointer-events-none absolute -right-48 -top-48 size-[560px] rounded-full border-[60px] border-paper/[0.035]" />
+        <div className="pointer-events-none absolute right-[118px] top-[150px] size-4 rounded-full bg-accent" />
       </aside>
 
       <main className="flex flex-col px-6 py-8 sm:px-12">
         <Logo className="lg:hidden" />
-        <div className="m-auto w-full max-w-[400px] py-10">
-          <h1 className="font-display text-[34px] font-semibold tracking-[-0.03em]">{title}</h1>
-          <p className="mt-2 text-muted">{subtitle}</p>
+        <div className="rise m-auto w-full max-w-[400px] py-10">
+          <h1 className="font-display text-[34px] leading-tight tracking-[-0.035em]">{title}</h1>
+          <p className="mt-2 text-[15px] text-muted">{subtitle}</p>
           <div className="mt-8">{children}</div>
         </div>
         <p className="text-center text-sm text-muted">{footer}</p>
@@ -94,7 +119,7 @@ export function Login() {
         <Input label="Email" name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Input label="Password" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         {error && <p className="rounded-xl bg-accent-soft px-3.5 py-2.5 text-sm text-accent">{error}</p>}
-        <Button className="h-12 w-full" loading={loading}>
+        <Button variant="accent" size="lg" className="w-full" loading={loading}>
           Log in <ArrowRight className="size-4" />
         </Button>
       </form>
@@ -179,7 +204,7 @@ export function Signup() {
         <Input label="Password" name="password" type="password" autoComplete="new-password" value={form.password} onChange={set('password')} error={show('password')} hint="8–20 characters, mix of cases, a number and a symbol" />
         <Input label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" value={form.confirmPassword} onChange={set('confirmPassword')} error={show('confirmPassword')} />
         {error && <p className="rounded-xl bg-accent-soft px-3.5 py-2.5 text-sm text-accent">{error}</p>}
-        <Button className="h-12 w-full" loading={loading}>
+        <Button variant="accent" size="lg" className="w-full" loading={loading}>
           Create account <ArrowRight className="size-4" />
         </Button>
       </form>
@@ -274,7 +299,7 @@ export function Confirm() {
         ))}
       </div>
       {error && <p className="mt-4 rounded-xl bg-accent-soft px-3.5 py-2.5 text-sm text-accent">{error}</p>}
-      <Button className="mt-6 h-12 w-full" loading={loading} disabled={code.length !== 6} onClick={() => submit()}>
+      <Button variant="accent" size="lg" className="mt-6 w-full" loading={loading} disabled={code.length !== 6} onClick={() => submit()}>
         Confirm email
       </Button>
     </AuthLayout>

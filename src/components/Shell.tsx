@@ -69,6 +69,7 @@ export function Shell() {
     { to: '/settings', label: 'Settings', icon: Settings },
   ]
 
+  const wide = location.pathname.startsWith('/messages')
   const compose = () => navigate('/', { state: { compose: Date.now() } })
   const signOut = async () => {
     await logout()
@@ -184,7 +185,7 @@ export function Shell() {
         </div>
       </aside>
 
-      <main className="min-w-0 max-w-[640px] flex-1 pb-28 md:pb-10">
+      <main className={clsx('min-w-0 flex-1', wide ? 'max-w-[980px] pb-16 md:pb-0' : 'max-w-[640px] pb-28 md:pb-10')}>
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-paper/85 px-4 backdrop-blur-xl md:hidden">
           <Link to="/" aria-label="orbit home">
             <Logo className="text-[21px]" />
@@ -210,7 +211,7 @@ export function Shell() {
         </div>
       </main>
 
-      <RightRail />
+      {!wide && <RightRail />}
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" aria-label="Main">
         <div className="mx-auto flex h-16 max-w-md items-center justify-around px-2">

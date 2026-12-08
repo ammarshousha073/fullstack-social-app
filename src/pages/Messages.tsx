@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
-import { Avatar, Button, Empty, Input, Modal, Segmented, Spinner } from '../components/ui'
+import { Avatar, Button, Empty, IconButton, Input, Modal, Segmented, Skeleton, Spinner } from '../components/ui'
 import { useMe } from '../context/auth'
 import { useToast } from '../context/toast'
 import { api, errorMessage, unwrap } from '../lib/api'
@@ -21,13 +21,21 @@ export function Messages() {
   const open = Boolean(withUser || groupId)
 
   return (
-    <div className="mx-auto h-[calc(100dvh-7.5rem)] max-w-[920px] px-0 sm:px-0 lg:h-dvh lg:py-6">
-      <div className="flex h-full overflow-hidden border-line bg-surface sm:rounded-2xl sm:border sm:shadow-card">
-        <aside className={clsx('flex w-full flex-col border-line md:w-[300px] md:border-r', open && 'hidden md:flex')}>
-          <header className="flex items-center justify-between px-4 py-4">
-            <h1 className="font-display text-xl font-semibold tracking-tight">Messages</h1>
-            <button onClick={() => setComposing(true)} className="grid size-9 place-items-center rounded-full bg-ink text-paper hover:bg-ink/85" aria-label="New conversation">
-              <Plus className="size-4" />
+    <div className="h-[calc(100dvh-7.5rem)] md:h-dvh md:py-6">
+      <div className="flex h-full overflow-hidden border-line bg-surface md:rounded-[24px] md:border md:shadow-card">
+        <aside className={clsx('flex w-full flex-col border-line md:w-[320px] md:border-r', open && 'hidden md:flex')}>
+          <header className="flex items-center justify-between px-5 pb-3 pt-5">
+            <div>
+              <h1 className="font-display text-[24px] leading-tight tracking-[-0.03em]">Messages</h1>
+              <p className="text-xs text-muted">Chats and groups, in real time</p>
+            </div>
+            <button
+              onClick={() => setComposing(true)}
+              className="grid size-10 place-items-center rounded-full bg-accent text-accent-ink transition hover:brightness-105 active:scale-95"
+              aria-label="New conversation"
+              title="New conversation"
+            >
+              <Plus className="size-[18px]" strokeWidth={2.4} />
             </button>
           </header>
           <Inbox activeUser={withUser} activeGroup={groupId} onPick={(next) => setParams(next)} />
@@ -44,7 +52,11 @@ export function Messages() {
                 icon={<MessageCircle className="size-5" />}
                 title="Your messages"
                 body="Pick a conversation or start a new one with a friend or a group."
-                action={<Button onClick={() => setComposing(true)}>New message</Button>}
+                action={
+                  <Button variant="accent" onClick={() => setComposing(true)}>
+                    <Plus className="size-4" /> New message
+                  </Button>
+                }
               />
             </div>
           )}
@@ -71,11 +83,25 @@ function Inbox({ activeUser, activeGroup, onPick }: { activeUser: string | null;
   const me = useMe()
   const chats = useChats()
 
-  if (chats.isLoading) return <Spinner className="mx-auto mt-8" />
-  if (!chats.data?.length) return <p className="px-4 py-6 text-sm text-muted">No conversations yet.</p>
+  if (chats.isLoading)
+    return (
+      <div className="space-y-1 px-3">
+        {[0, 1, 2, 3].map((key) => (
+          <div key={key} className="flex items-center gap-3 p-2.5">
+            <Skeleton className="size-12 rounded-full" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-3 w-28" />
+              <Skeleton className="h-2.5 w-40" />
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+  if (!chats.data?.length)
+    return <Empty icon={<MessageCircle className="size-5" />} title="No conversations yet" body="Start one with a friend, or create a group." />
 
   return (
-    <ul className="flex-1 overflow-y-auto px-2 pb-3 scroll-thin">
+    <ul className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-3 scroll-thin">
       {chats.data.map((chat) => {
         const other = chat.participants.find((person) => person._id !== me._id)
         const isGroup = Boolean(chat.group)
@@ -85,19 +111,19 @@ function Inbox({ activeUser, activeGroup, onPick }: { activeUser: string | null;
           <li key={chat._id}>
             <button
               onClick={() => onPick(isGroup ? { group: chat._id } : { with: other?._id ?? '' })}
-              className={clsx('flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition', active ? 'bg-sunken' : 'hover:bg-sunken/60')}
+              className={clsx('flex w-full items-center gap-3 rounded-2xl px-2.5 py-2.5 text-left transition', active ? 'bg-accent-soft' : 'hover:bg-hover')}
             >
               {isGroup ? (
-                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-ink font-display text-sm font-semibold text-paper">
-                  <Users className="size-[18px]" />
+                <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-ink text-paper">
+                  <Users className="size-5" />
                 </span>
               ) : (
-                <Avatar user={other} size={44} />
+                <Avatar user={other} size={48} />
               )}
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-sm font-semibold">{isGroup ? chat.group : fullName(other)}</span>
-                  <span className="shrink-0 text-[11px] text-faint">{timeAgo(chat.updatedAt)}</span>
+                  <span className="truncate text-[15px] font-semibold">{isGroup ? chat.group : fullName(other)}</span>
+                  <span className="shrink-0 text-xs text-faint">{timeAgo(chat.updatedAt)}</span>
                 </span>
                 <span className="block truncate text-[13px] text-muted">
                   {last ? `${idOf(last.createdBy) === me._id ? 'You: ' : ''}${last.content}` : isGroup ? `${chat.participants.length} members` : 'Say hello'}
@@ -184,12 +210,12 @@ function Conversation({ userId, groupId, onBack }: { userId?: string; groupId?: 
 
   return (
     <>
-      <header className="flex items-center gap-3 border-b border-line px-4 py-3">
-        <button onClick={onBack} className="grid size-8 place-items-center rounded-full text-muted hover:bg-sunken md:hidden" aria-label="Back">
-          <ArrowLeft className="size-4" />
-        </button>
+      <header className="flex items-center gap-3 border-b border-line px-4 py-3 md:px-5">
+        <IconButton label="Back" onClick={onBack} className="-ml-1 md:hidden">
+          <ArrowLeft className="size-5" />
+        </IconButton>
         {groupId ? (
-          <span className="grid size-10 place-items-center rounded-full bg-ink text-paper">
+          <span className="grid size-10 place-items-center rounded-2xl bg-ink text-paper">
             <Users className="size-4" />
           </span>
         ) : (
@@ -203,11 +229,14 @@ function Conversation({ userId, groupId, onBack }: { userId?: string; groupId?: 
           ) : (
             <p className="truncate font-semibold">{title}</p>
           )}
-          <p className="text-xs text-muted">{groupId ? `${chat.data?.participants.length ?? 0} members` : 'Friends on orbit'}</p>
+          <p className="flex items-center gap-1.5 text-xs text-muted">
+            {!groupId && <span className="size-1.5 rounded-full bg-green" />}
+            {groupId ? `${chat.data?.participants.length ?? 0} members` : 'Friends on orbit'}
+          </p>
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-4 py-5 scroll-thin">
+      <div className="flex-1 overflow-y-auto bg-paper/40 px-4 py-5 scroll-thin md:px-6">
         {chat.isLoading ? (
           <Spinner className="mx-auto" />
         ) : messages.length === 0 ? (
@@ -225,14 +254,14 @@ function Conversation({ userId, groupId, onBack }: { userId?: string; groupId?: 
               const firstOfRun = !prev || idOf(prev.createdBy) !== senderId
               const sender = people.get(senderId)
               return (
-                <li key={message._id ?? `x-${index}`} className={clsx('flex items-end gap-2', mine ? 'justify-end' : 'justify-start', firstOfRun && index > 0 && 'mt-3')}>
+                <li key={message._id ?? `x-${index}`} className={clsx('rise flex items-end gap-2', mine ? 'justify-end' : 'justify-start', firstOfRun && index > 0 && 'mt-3')}>
                   {!mine && <span className="w-7">{firstOfRun && <Avatar user={sender} size={28} />}</span>}
                   <div className={clsx('max-w-[72%]', mine && 'text-right')}>
                     {groupId && !mine && firstOfRun && <p className="mb-0.5 pl-3 text-[11px] font-medium text-muted">{sender?.firstName ?? 'Member'}</p>}
                     <p
                       className={clsx(
                         'inline-block whitespace-pre-wrap break-words rounded-[20px] px-3.5 py-2 text-left text-[15px] leading-snug',
-                        mine ? 'rounded-br-md bg-ink text-paper' : 'rounded-bl-md bg-sunken text-ink',
+                        mine ? 'rounded-br-md bg-accent text-accent-ink' : 'rounded-bl-md border border-line bg-surface text-ink',
                       )}
                       title={clockTime(message.createdAt)}
                     >
@@ -247,16 +276,17 @@ function Conversation({ userId, groupId, onBack }: { userId?: string; groupId?: 
         <div ref={bottom} />
       </div>
 
-      <footer className="border-t border-line p-3">
-        <div className="flex items-center gap-2 rounded-full border border-line bg-paper pl-4 pr-1.5 focus-within:border-ink/40">
+      <footer className="border-t border-line p-3 md:px-5">
+        <div className="flex items-center gap-2 rounded-full border border-line bg-paper pl-5 pr-1.5 transition focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15">
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && send()}
             placeholder="Write a message…"
+            aria-label="Message"
             className="h-11 flex-1 bg-transparent text-[15px] outline-none placeholder:text-faint"
           />
-          <button onClick={send} disabled={!text.trim()} className="grid size-9 place-items-center rounded-full bg-accent text-accent-ink transition disabled:bg-sunken disabled:text-faint" aria-label="Send">
+          <button onClick={send} disabled={!text.trim()} className="grid size-10 place-items-center rounded-full bg-accent text-accent-ink transition active:scale-90 disabled:bg-sunken disabled:text-faint" aria-label="Send">
             <SendHorizontal className="size-4" />
           </button>
         </div>
@@ -310,13 +340,13 @@ function NewConversation({ onClose, onDirect, onGroup }: { onClose: () => void; 
                 <li key={friend._id}>
                   <button
                     onClick={() => (mode === 'direct' ? onDirect(friend._id) : setPicked((list) => (selected ? list.filter((id) => id !== friend._id) : [...list, friend._id])))}
-                    className={clsx('flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-sunken', selected && 'bg-sunken')}
+                    className={clsx('flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-hover', selected && 'bg-accent-soft')}
                   >
                     <Avatar user={friend} size={38} />
                     <span className="flex-1 text-sm font-medium">{fullName(friend)}</span>
                     {mode === 'group' && (
-                      <span className={clsx('grid size-5 place-items-center rounded-full border-2', selected ? 'border-ink bg-ink' : 'border-line')}>
-                        {selected && <span className="size-1.5 rounded-full bg-paper" />}
+                      <span className={clsx('grid size-5 place-items-center rounded-full border-2', selected ? 'border-accent bg-accent' : 'border-line-strong')}>
+                        {selected && <span className="size-1.5 rounded-full bg-accent-ink" />}
                       </span>
                     )}
                   </button>
@@ -327,7 +357,7 @@ function NewConversation({ onClose, onDirect, onGroup }: { onClose: () => void; 
         )}
       </div>
       {mode === 'group' && (
-        <Button className="mt-5 w-full" disabled={name.trim().length < 2 || picked.length === 0} loading={create.isPending} onClick={() => create.mutate()}>
+        <Button variant="accent" className="mt-5 w-full" disabled={name.trim().length < 2 || picked.length === 0} loading={create.isPending} onClick={() => create.mutate()}>
           Create group{picked.length ? ` with ${picked.length}` : ''}
         </Button>
       )}
