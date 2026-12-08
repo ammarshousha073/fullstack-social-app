@@ -1,0 +1,106 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/bricolage-grotesque";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --paper: #f4f1ea;
+  --surface: #ffffff;
+  --sunken: #ece8de;
+  --ink: #16140f;
+  --muted: #6b665c;
+  --faint: #a19b8f;
+  --line: #e2dcd0;
+  --accent: #e4572e;
+  --accent-ink: #ffffff;
+  --accent-soft: #fbe4da;
+  --green: #2f7d5b;
+  --shadow: 0 1px 0 rgba(22, 20, 15, 0.04), 0 8px 24px -12px rgba(22, 20, 15, 0.12);
+  --display: "Bricolage Grotesque Variable", "Inter Variable", sans-serif;
+  --body: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --display-weight: 600;
+}
+
+.dark {
+  --paper: #150f19;
+  --surface: #1e1624;
+  --sunken: #2a2031;
+  --ink: #f6eef8;
+  --muted: #a596ac;
+  --faint: #6c5f72;
+  --line: #33283b;
+  --accent: #ff6b8b;
+  --accent-ink: #150f19;
+  --accent-soft: #3d1f2a;
+  --green: #6ee7b7;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
+}
+
+@theme {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-green: var(--green);
+  --font-sans: var(--body);
+  --font-display: var(--display);
+  --shadow-card: var(--shadow);
+}
+
+@layer utilities {
+  .font-display { font-weight: var(--display-weight); }
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+@layer base {
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+    color: inherit;
+  }
+}
+
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: rise 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
